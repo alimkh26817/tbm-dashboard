@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>داشبورد کنترل پروژه ایستگاه و تونل مترو ۲۰۲۴</title>
+<meta name="claude:search" content="داشبورد فارسی کنترل پروژه ایستگاه و تونل مترو با ظاهر تیره و تأکید فیروزه‌ای، شبیه پنل تله‌متری TBM. شامل کارت‌های SPI و CPI، گیج‌های عملکرد، مقطع گرافیکی تونل، منحنی S، جدول رنگی تاخیرات، قاب تصویر و منوی خروجی اکسل، HTML، PDF و JSON. کاربر بین کل پروژه، ایستگاه یا تونل فیلتر می‌کند.">
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{--bg:#eef3f8;--pn:#e3eaf3;--card:#fff;--tx:#0f1b2d;--mu:#5b6b82;--ln:#d5dfeb;--ac:#0891b2;--g:#059669;--y:#b45309;--r:#dc2626;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a1220;--pn:#0f1a2c;--card:#13203a;--tx:#e6eef8;--mu:#8ea0b8;--ln:#23344f;--ac:#22d3ee;--g:#34d399;--y:#fbbf24;--r:#f87171;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0a1220;--pn:#0f1a2c;--card:#13203a;--tx:#e6eef8;--mu:#8ea0b8;--ln:#23344f;--ac:#22d3ee;--g:#34d399;--y:#fbbf24;--r:#f87171;color-scheme:dark}
+body{background:var(--bg);color:var(--tx);font-family:Vazirmatn,Tahoma,sans-serif}
+.pn{background:var(--pn);border:1px solid var(--ln);border-radius:22px}
+.cd{background:var(--card);border:1px solid var(--ln);border-radius:14px}
+.mu{color:var(--mu)}.ac{color:var(--ac)}
+.g,.y,.r{border:1px solid currentColor;background:color-mix(in srgb,currentColor 12%,transparent)}.g{color:var(--g)}.y{color:var(--y)}.r{color:var(--r)}
+.h{font-size:.8rem;font-weight:800;letter-spacing:.02em}
+.pill{border:1px solid var(--ln);border-radius:8px;padding:.3rem .6rem;font-size:.75rem}
+.fr{aspect-ratio:16/9;padding:8px;border-radius:16px;background:linear-gradient(135deg,var(--ac),#6366f1 60%,#34d399);box-shadow:0 0 24px color-mix(in srgb,var(--ac) 35%,transparent)}
+.fr>div{width:100%;height:100%;border-radius:10px;background:var(--card);display:grid;place-items:center;overflow:hidden}
+.mi:hover{background:var(--pn)}
+th,td{padding:.55rem .5rem;border-bottom:1px solid var(--ln);white-space:nowrap;text-align:right}
+</style>
+</head>
+<body>
+<div id="app" class="max-w-7xl mx-auto p-3 md:p-5"></div>
+<script>
+const csv=`2024-M01,Station Box Excavation,8.5,8.0,1.70,1.60,1.65,0.94,0.97,0,0,2,0,On-Track
+2024-M02,Station Box Excavation,18.0,16.5,3.60,3.30,3.50,0.92,0.94,0,0,4,1,Minor-Delay
+2024-M03,Shoring & Diaphragm Wall,28.0,24.0,5.60,4.80,5.20,0.86,0.92,0,0,8,0,Critical-Delay
+2024-M04,Shoring & Diaphragm Wall,39.0,33.0,7.80,6.60,7.30,0.85,0.90,0,0,12,0,Critical-Delay
+2024-M05,TBM Tunnel Drive 1,48.0,42.0,9.60,8.40,9.10,0.88,0.92,185,123,10,0,Delay-Mitigated
+2024-M06,TBM Tunnel Drive 1,59.0,52.0,11.80,10.40,11.20,0.88,0.93,240,160,11,1,Behind-Schedule
+2024-M07,Segmental Lining,69.0,63.0,13.80,12.60,13.20,0.91,0.95,310,206,9,0,Recovering
+2024-M08,Segmental Lining,78.0,73.5,15.60,14.70,15.10,0.94,0.97,365,243,6,0,Recovering
+2024-M09,Platform Slab Concrete,85.0,81.0,17.00,16.20,16.80,0.95,0.96,410,273,5,0,On-Track
+2024-M10,Platform Slab Concrete,91.0,87.5,18.20,17.50,17.90,0.96,0.98,420,280,4,0,On-Track
+2024-M11,Trackwork Installation,96.0,92.0,19.20,18.40,18.80,0.96,0.98,420,280,5,0,On-Track
+2024-M12,Trackwork Installation,100.0,97.0,20.00,19.40,19.60,0.97,0.99,420,280,3,0,Substantially-Completed`;
+const D=csv.split('\n').map(l=>{const c=l.split(',');const n=c.map(Number);return{m:c[0],s:c[1],pp:n[2],ap:n[3],pv:n[4],ev:n[5],ac:n[6],spi:n[7],cpi:n[8],tbm:n[9],ring:n[10],dl:n[11],inc:n[12],st:c[13]}});
+const H='Month_Period,Station_Section,Planned_Progress_Pct,Actual_Progress_Pct,Planned_Value_M_USD,Earned_Value_M_USD,Actual_Cost_M_USD,SPI,CPI,TBM_Advance_Meters,Concrete_Lining_Rings,Critical_Delays_Days,Safety_Incidents,Status'.split(',');
+const STATION=['Station Box Excavation','Shoring & Diaphragm Wall','Platform Slab Concrete'];
+const FIL={all:'کل پروژه',st:'ایستگاه و سازه نگهبان',tn:'تونل و TBM'};
+const RAG={'On-Track':'g','Substantially-Completed':'g','Recovering':'y','Delay-Mitigated':'y','Minor-Delay':'y','Critical-Delay':'r','Behind-Schedule':'r'};
+const RL={g:'On-Track',y:'Recovering',r:'Critical-Delay'};
+const fa=(v,d=0)=>Number(v).toLocaleString('fa-IR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const kc=v=>v>=0.95?'g':v>=0.9?'y':'r';const CV={g:'var(--g)',y:'var(--y)',r:'var(--r)'};
+const {useState,useEffect,useRef}=React;const html=htm.bind(React.createElement);
+function Ring({p,c='var(--ac)',t}){const L=113;return html`<svg viewBox="0 0 44 44" class="w-14 h-14 -rotate-90"><circle cx="22" cy="22" r="18" fill="none" stroke="var(--ln)" stroke-width="5"/><circle cx="22" cy="22" r="18" fill="none" stroke=${c} stroke-width="5" stroke-linecap="round" stroke-dasharray=${p*L+' '+L}/><text x="22" y="25" text-anchor="middle" transform="rotate(90 22 22)" font-size="9" fill="var(--tx)">${t}</text></svg>`}
+function Kpi({t,v,u,sub,c,right,bar}){return html`<div class="cd p-4 flex justify-between items-center gap-2"><div class="min-w-0 flex-1"><div class="h mb-2">${t}</div><div class="text-2xl font-extrabold">${v}<span class="text-sm mu font-normal mr-1">${u}</span></div>${bar!=null&&html`<div class="h-1.5 rounded-full mt-2" style=${{background:'var(--ln)'}}><div class="h-full rounded-full" style=${{width:bar+'%',background:'var(--ac)'}}></div></div>`}<div class="text-xs mt-1" style=${{color:c?CV[c]:'var(--mu)'}}>${sub}</div></div>${right}</div>`}
+function Gauge({v,min,max,lab,u,c,note}){const L=2*Math.PI*40,A=L*.75,f=Math.max(0,Math.min(1,(v-min)/(max-min)));return html`<div class="text-center"><div class="text-sm font-semibold mb-1">${lab}</div><svg viewBox="0 0 100 100" class="w-28 h-28 mx-auto"><g transform="rotate(135 50 50)"><circle cx="50" cy="50" r="40" fill="none" stroke="var(--ln)" stroke-width="9" stroke-dasharray=${A+' '+L} stroke-linecap="round"/><circle cx="50" cy="50" r="40" fill="none" stroke=${c} stroke-width="9" stroke-dasharray=${A*f+' '+L} stroke-linecap="round"/></g><text x="50" y="52" text-anchor="middle" font-size="17" font-weight="800" fill="var(--tx)">${fa(v,2)}</text><text x="50" y="66" text-anchor="middle" font-size="8" fill="var(--mu)">${u}</text></svg><div class="text-xs" style=${{color:c}}>${note}</div></div>`}
+function Tunnel({p,m}){const x=Math.min(70+p*440,515),T=118,B=150;return html`<svg viewBox="0 0 600 215" class="w-full rounded-xl" style=${{direction:'ltr',background:'linear-gradient(#0b1a2e,#13263f)'}}>
+<defs><linearGradient id="l1" x2="0" y2="1"><stop offset="0" stop-color="#a8865c"/><stop offset="1" stop-color="#8b6c47"/></linearGradient><linearGradient id="l2" x2="0" y2="1"><stop offset="0" stop-color="#7a5d3c"/><stop offset="1" stop-color="#5e472d"/></linearGradient><linearGradient id="l3" x2="0" y2="1"><stop offset="0" stop-color="#4d3b27"/><stop offset="1" stop-color="#33281b"/></linearGradient>
+<linearGradient id="sh" x2="0" y2="1"><stop offset="0" stop-color="#f1f5f9"/><stop offset=".5" stop-color="#94a3b8"/><stop offset="1" stop-color="#475569"/></linearGradient><linearGradient id="ah"><stop offset="0" stop-color="#f59e0b" stop-opacity=".45"/><stop offset="1" stop-color="#f59e0b" stop-opacity="0"/></linearGradient>
+<pattern id="rg" width="9" height="40" patternUnits="userSpaceOnUse"><rect width="9" height="40" fill="#64748b"/><rect width="1.5" height="40" fill="#334155"/></pattern><filter id="gl" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="5"/></filter></defs>
+<path d="M0 34 Q120 26 240 36 T480 32 T600 34 V215 H0Z" fill="url(#l1)"/><path d="M0 78 Q150 66 300 82 T600 76 V215 H0Z" fill="url(#l2)"/><path d="M0 162 Q150 152 300 166 T600 158 V215 H0Z" fill="url(#l3)"/>
+<path d="M380 215 L405 140 L398 100 L420 60" stroke="#1f150c" stroke-width="2.5" fill="none" stroke-dasharray="6 3"/><text x="426" y="66" font-size="8" fill="#f5e9d8">زون گسل</text>
+<text x="230" y="56" font-size="9" fill="#fff8ec" opacity=".85">رس</text><text x="230" y="104" font-size="9" fill="#fff8ec" opacity=".85">ماسه‌سنگ</text><text x="230" y="188" font-size="9" fill="#fff8ec" opacity=".7">سنگ بستر</text>
+<rect x="0" y="28" width="600" height="5" fill="#334155"/>${[110,150,300,345,460].map((b,i)=>html`<rect key=${b} x=${b} y=${28-(10+i%3*7)} width="18" height=${10+i%3*7} rx="1" fill="#1e3a5f" opacity=".8"/>`)}
+${[[18,'ایستگاه'],[530,'ایستگاه بعد']].map(([sx,t])=>html`<g key=${sx}><rect x=${sx} y="24" width="52" height="146" fill="#0f1a2c" stroke="#94a3b8" stroke-width="2"/>${[60,100,150].map(y=>html`<line key=${y} x1=${sx} x2=${sx+52} y1=${y} y2=${y} stroke="#475569"/>`)}<rect x=${sx-4} y="6" width="60" height="15" rx="4" fill="#0b1a2e" stroke="#64748b"/><text x=${sx+26} y="17" text-anchor="middle" font-size="8.5" fill="#e2e8f0">${t}</text></g>`)}
+<rect x="70" y=${T} width="460" height=${B-T} fill="#0b1220" opacity=".35"/><rect x=${x+10} y=${T} width=${Math.max(0,530-x-10)} height=${B-T} fill="url(#ah)"/><rect x=${x+10} y=${T} width=${Math.max(0,530-x-10)} height=${B-T} fill="none" stroke="#f59e0b" stroke-dasharray="5 4" opacity=".8"/>
+<rect x="70" y=${T} width=${Math.max(0,x-112)} height=${B-T} fill="url(#rg)"/><rect x="70" y=${(T+B)/2-1} width=${Math.max(0,x-112)} height="2" fill="#22d3ee" opacity=".5"/>
+<rect x=${x-70} y=${T+6} width="30" height=${B-T-12} rx="2" fill="#475569" stroke="#94a3b8"/><rect x=${x-42} y=${T-3} width="46" height=${B-T+6} rx="5" fill="url(#sh)" stroke="#22d3ee" stroke-width="1.5"/>${[x-32,x-22,x-12].map(l=>html`<line key=${l} x1=${l} x2=${l} y1=${T-2} y2=${B+2} stroke="#64748b"/>`)}
+<rect x=${x+2} y=${T-8} width="14" height=${B-T+16} rx="4" fill="#22d3ee" filter="url(#gl)" opacity=".9"><animate attributeName="opacity" values=".5;1;.5" dur="2s" repeatCount="indefinite"/></rect><rect x=${x+4} y=${T-5} width="8" height=${B-T+10} rx="3" fill="#cbd5e1" stroke="#22d3ee" stroke-width="1.5"/>${[0,1,2,3,4].map(k=>html`<circle key=${k} cx=${x+8} cy=${T+k*(B-T)/4} r="1.6" fill="#0f172a"/>`)}
+<line x1=${x+8} x2=${x+8} y1="30" y2=${T-8} stroke="#22d3ee" stroke-dasharray="3 3"/><rect x=${x-30} y="36" width="76" height="20" rx="6" fill="#0b1a2e" stroke="#22d3ee"/><text x=${x+8} y="50" text-anchor="middle" font-size="10" font-weight="700" fill="#e6eef8">TBM · ${fa(m)} م</text>
+<rect x="70" y="196" width="460" height="1" fill="#475569"/>${[0,105,210,315,420].map(k=>html`<g key=${k}><rect x=${70+k/420*440} y="193" width="1" height="7" fill="#64748b"/><text x=${70+k/420*440} y="210" text-anchor="middle" font-size="9" fill="#94a3b8">${fa(k)}</text></g>`)}</svg>`}
+function Curve({rows}){const ref=useRef(),ch=useRef();useEffect(()=>{const cs=getComputedStyle(document.documentElement),v=k=>cs.getPropertyValue(k).trim();
+const data={labels:rows.map(r=>'ماه '+fa(+r.m.slice(-2))),datasets:[
+{label:'برنامه‌ای ٪',data:rows.map(r=>r.pp),borderColor:v('--mu'),borderDash:[6,4],pointRadius:0,tension:.35,yAxisID:'y'},
+{label:'واقعی ٪',data:rows.map(r=>r.ap),borderColor:v('--ac'),backgroundColor:v('--ac')+'30',fill:true,tension:.35,yAxisID:'y'},
+{label:'ارزش کسب‌شده (M$)',data:rows.map(r=>r.ev),borderColor:v('--g'),pointRadius:0,tension:.35,yAxisID:'y2'}]};
+const o={responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{labels:{color:v('--mu'),boxWidth:12,font:{family:'Vazirmatn'}}}},
+scales:{x:{ticks:{color:v('--mu')},grid:{display:false}},y:{min:0,max:100,position:'right',ticks:{color:v('--mu'),callback:t=>t+'%'},grid:{color:v('--ln')}},y2:{min:0,max:20,position:'left',ticks:{color:v('--g')},grid:{display:false}}}};
+if(!ch.current)ch.current=new Chart(ref.current,{type:'line',data,options:o});else{ch.current.data=data;ch.current.update('none')}},[rows]);
+return html`<div class="h-64"><canvas ref=${ref}></canvas></div>`}
+function Exp({rows}){const [o,setO]=useState(false),[msg,setMsg]=useState(''),[txt,setTxt]=useState('');
+const go=async k=>{let stage='init',txt0='';setO(false);setMsg('در حال ساخت خروجی…');try{const dl=window.claude?await claude.use('downloads'):null;if(!dl&&window.claude){setMsg('دریافت فایل در این نما در دسترس نیست؛ صفحه را در تب جداگانه مرورگر باز کنید.');return}stage='build';
+const ex=rows.map(r=>Object.fromEntries(Object.values(r).map((v,i)=>[H[i],v])));let data,fn='metro-dashboard.'+k;
+if(k==='json'){txt0=JSON.stringify(ex,null,2);data=new Blob([txt0],{type:'application/json'})}
+else if(k==='xlsx'){const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(ex),'Metro');data=new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})])}
+else if(k==='html')data=new Blob(['<!DOCTYPE html>'+document.documentElement.outerHTML],{type:'text/html'});
+else{const c=await html2canvas(document.getElementById('app'),{scale:2,useCORS:true,backgroundColor:getComputedStyle(document.body).backgroundColor});const pdf=new jspdf.jsPDF('p','mm','a4'),h=c.height*210/c.width,img=c.toDataURL('image/jpeg',.92);for(let y=0;y<h;y+=297){if(y)pdf.addPage();pdf.addImage(img,'JPEG',0,-y,210,h)}data=pdf.output('blob')}
+stage='save';if(dl)await dl.save({filename:fn,data});else{const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=fn;document.body.appendChild(a);a.click();a.remove()}setMsg('')}catch(e){console.error(e);if(txt0&&!(e&&e.code==='declined'))setTxt(txt0);const c=e&&e.code,M={declined:'',rate_limited:'یک پنجره ذخیره هنوز باز است؛ کمی بعد دوباره امتحان کنید.',not_granted:'اجازه ذخیره فایل داده نشد؛ از منوی Permissions صفحه آن را فعال کنید.',host_unavailable:'این اپ امکان ذخیره فایل ندارد؛ صفحه را در مرورگر کامپیوتر باز کنید.',unavailable:'ذخیره فایل در این نما ممکن نیست؛ صفحه را در تب جداگانه باز کنید.',too_large:'فایل بیش از حد بزرگ است.'};setMsg(c in M?M[c]:(stage==='build'?'ساخت فایل '+k.toUpperCase()+' ناموفق بود: ':'ذخیره فایل ناموفق بود: ')+(c||(e&&e.message)||String(e)))}};
+return html`<div class="relative"><button onClick=${()=>setO(!o)} class="pill font-semibold" style=${{background:'var(--card)'}}>⬇ خروجی ▾</button>
+${o&&html`<div class="cd absolute left-0 mt-1 w-44 z-20 p-1 shadow-lg">${[['xlsx','📊 اکسل (xlsx)'],['html','🌐 HTML'],['pdf','📄 PDF'],['json','🧾 JSON']].map(([k,t])=>html`<button key=${k} onClick=${()=>go(k)} class="mi block w-full text-right px-3 py-2 rounded-lg text-sm">${t}</button>`)}</div>`}
+${msg&&html`<div class="absolute left-0 mt-1 text-xs mu w-56 z-10">${msg}</div>`}
+${txt&&html`<div class="fixed inset-0 z-30 grid place-items-center p-4" style=${{background:'#0009'}}><div class="cd p-4 w-full max-w-xl"><p class="text-sm mb-2">ذخیره خودکار انجام نشد؛ متن JSON را از اینجا کپی کنید:</p><textarea readOnly dir="ltr" class="cd w-full h-64 text-xs p-2 font-mono" value=${txt} onFocus=${e=>e.target.select()}></textarea><button onClick=${()=>setTxt('')} class="cd px-3 py-1.5 text-sm mt-2">بستن</button></div></div>`}</div>`}
+const IMG0='https://cdn.imgurl.ir/uploads/l821991_.jpg';
+function Frame(){const [src,setSrc]=useState(()=>{try{return localStorage.getItem('frameImg')||IMG0}catch(e){return IMG0}}),[url,setUrl]=useState(''),[err,setErr]=useState(false);
+const useUrl=()=>{const u=url.trim();if(!/^https?:\/\//.test(u))return;setErr(false);setSrc(u);try{localStorage.setItem('frameImg',u)}catch(e){}};
+const pick=f=>{if(!f||!f.type.startsWith('image/'))return;const r=new FileReader();r.onload=()=>{setErr(false);setSrc(r.result);try{localStorage.setItem('frameImg',r.result)}catch(e){}};r.readAsDataURL(f)};
+return html`<section class="cd p-4"><div class="h mb-3">قاب تصویر پروژه</div>
+<div class="fr" onDragOver=${e=>e.preventDefault()} onDrop=${e=>{e.preventDefault();pick(e.dataTransfer.files[0])}}><div>${src&&!err?html`<img src=${src} alt="تصویر پروژه" class="w-full h-full object-cover" onError=${()=>setErr(true)} onLoad=${()=>setErr(false)}/>`:html`<p class="mu text-sm p-4 text-center">🖼️ تصویر را اینجا بکشید یا انتخاب کنید</p>`}</div></div>
+${err&&html`<p class="y text-xs mt-3 p-2 rounded-lg text-center">این عکس از لینک خارجی است و در صفحه منتشرشده Claude نمایش داده نمی‌شود؛ در فایل HTML که در مرورگر باز می‌شود درست نشان داده می‌شود.</p>`}
+<div class="flex gap-2 mt-3"><input dir="ltr" value=${url} onInput=${e=>setUrl(e.target.value)} onKeyDown=${e=>e.key==='Enter'&&useUrl()} placeholder="https://…/photo.jpg" class="cd flex-1 min-w-0 px-3 py-1.5 text-sm" style=${{background:'var(--pn)'}}/><button onClick=${useUrl} class="px-3 py-1.5 text-sm rounded-lg font-semibold" style=${{background:'var(--ac)',color:'var(--bg)'}}>نمایش</button><label class="cd px-3 py-1.5 text-sm cursor-pointer"><input type="file" accept="image/*" class="hidden" onChange=${e=>pick(e.target.files[0])}/>فایل</label></div></section>`}
+function App(){const [f,setF]=useState('all');
+const rows=D.filter(r=>f==='all'||(f==='st')===STATION.includes(r.s));
+const n=rows.length,avg=k=>rows.reduce((a,r)=>a+r[k],0)/n,last=rows[n-1];
+const spi=avg('spi'),cpi=avg('cpi'),varP=last.ap-last.pp,dl=rows.reduce((a,r)=>a+r.dl,0),tbm=Math.max(...rows.map(r=>r.tbm)),ring=Math.max(...rows.map(r=>r.ring));
+return html`<div class="pn p-3 md:p-5 space-y-4">
+<header class="flex flex-wrap items-center justify-between gap-3 pb-3" style=${{borderBottom:'1px solid var(--ln)'}}>
+<div class="flex items-center gap-3"><div class="w-10 h-10 rounded-full grid place-items-center text-xl" style=${{border:'2px solid var(--ac)'}}>🚇</div><div><div class="font-extrabold">داشبورد کنترل پروژه مترو</div><div class="text-xs mu">پروژه‌ها › ایستگاه و تونل › دوره ۱۲ ماهه ۲۰۲۴</div></div></div>
+<div class="flex flex-wrap items-center gap-2"><span class="pill g">● وضعیت: ماه ۱۲</span><span class="pill mu">واحد: میلیون دلار</span>
+<div class="flex gap-1 p-1 cd">${Object.entries(FIL).map(([k,t])=>html`<button key=${k} onClick=${()=>setF(k)} class="px-3 py-1 rounded-lg text-xs font-semibold" style=${f===k?{background:'var(--ac)',color:'var(--bg)'}:{color:'var(--mu)'}}>${t}</button>`)}</div><${Exp} rows=${rows}/></div></header>
+<section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+<${Kpi} t="پیشرفت فیزیکی" v=${fa(last.ap,1)+'٪'} u=${'/ '+fa(last.pp,1)+'٪'} bar=${last.ap} c=${varP>=-2?'g':varP>=-5?'y':'r'} sub=${'انحراف: '+fa(varP,1)+'٪'}/>
+<${Kpi} t="حفاری TBM" v=${fa(tbm)} u="متر" sub=${'رینگ نصب‌شده: '+fa(ring)} right=${html`<${Ring} p=${ring/280} t=${fa(ring)}/>`}/>
+<${Kpi} t="میانگین SPI" v=${fa(spi,3)} c=${kc(spi)} sub=${{g:'مطلوب',y:'هشدار',r:'بحرانی'}[kc(spi)]}/>
+<${Kpi} t="میانگین CPI" v=${fa(cpi,3)} c=${kc(cpi)} sub=${{g:'مطلوب',y:'هشدار',r:'بحرانی'}[kc(cpi)]}/>
+<${Kpi} t="تاخیر مسیر بحرانی" v=${fa(dl)} u="روز" c=${dl>40?'r':dl>15?'y':'g'} sub=${'بیشینه ماهانه: '+fa(Math.max(...rows.map(r=>r.dl)))+' روز'}/></section>
+<section class="grid lg:grid-cols-5 gap-4">
+<div class="cd p-4 lg:col-span-3"><div class="flex flex-wrap justify-between gap-2 mb-2"><div class="h">مقطع تونل و موقعیت TBM</div><div class="flex gap-2"><span class="pill">پیشروی: ${fa(tbm)} متر</span><span class="pill g">رینگ: ${fa(ring)}</span></div></div><${Tunnel} p=${tbm/420} m=${tbm}/></div>
+<div class="cd p-4 lg:col-span-2"><div class="h mb-3">گیج‌های عملکرد</div><div class="grid grid-cols-3 gap-1">
+<${Gauge} v=${spi} min=${0.7} max=${1.1} lab="SPI" u="زمان" c=${CV[kc(spi)]} note=${'تجمعی '+fa(last.ev/last.pv,2)}/>
+<${Gauge} v=${cpi} min=${0.7} max=${1.1} lab="CPI" u="هزینه" c=${CV[kc(cpi)]} note=${'تجمعی '+fa(last.ev/last.ac,2)}/>
+<${Gauge} v=${last.ev} min=${0} max=${20} lab="EV" u="M$" c="var(--ac)" note=${'از '+fa(last.pv,1)+' PV'}/></div>
+<div class="grid grid-cols-2 gap-4 mt-4 pt-3 text-xs" style=${{borderTop:'1px solid var(--ln)'}}>${[['هزینه واقعی AC',last.ac],['ارزش برنامه‌ای PV',last.pv]].map(([t,v])=>html`<div key=${t}><div class="flex justify-between mb-1"><span class="mu">${t}</span><b>${fa(v,1)} M$</b></div><div class="h-1.5 rounded-full" style=${{background:'var(--ln)'}}><div class="h-full rounded-full" style=${{width:v/20*100+'%',background:'var(--mu)'}}></div></div></div>`)}</div></div></section>
+<section class="grid lg:grid-cols-2 gap-4">
+<div class="cd p-4"><div class="h mb-2">منحنی S: پیشرفت برنامه‌ای در برابر واقعی و روند ارزش کسب‌شده</div><${Curve} rows=${rows}/></div>
+<div class="cd p-4"><div class="flex justify-between gap-2 mb-2"><div class="h">تحلیل وضعیت تاخیرات</div><span class="pill y">⚠ بیشینه تاخیر: ماه‌های ۳ و ۴</span></div><div class="overflow-x-auto max-h-64"><table class="w-full text-xs">
+<thead class="mu"><tr><th>ماه</th><th>بخش</th><th>برنامه/واقعی</th><th>SPI</th><th>تاخیر</th><th>وضعیت</th></tr></thead>
+<tbody>${rows.map(r=>{const c=RAG[r.st];return html`<tr key=${r.m}><td>${fa(+r.m.slice(-2))}</td><td>${r.s}</td><td>${fa(r.pp,1)} / ${fa(r.ap,1)}</td><td style=${{color:CV[kc(r.spi)]}}>${fa(r.spi,2)}</td><td>${fa(r.dl)} روز</td><td><span class=${'px-2 py-0.5 rounded-md text-[10px] font-bold '+c} title=${r.st}>${RL[c]}</span></td></tr>`})}</tbody></table></div></div></section>
+<section class="grid lg:grid-cols-5 gap-4"><div class="lg:col-span-2"><${Frame}/></div>
+<div class="cd p-4 lg:col-span-3" style=${{borderRight:'3px solid var(--ac)'}}><div class="h mb-2">تحلیل استراتژیک و اقدامات اصلاحی</div>
+<p class="text-sm mu mb-3">گلوگاه اصلی در ماه‌های ۳ و ۴ (سازه نگهبان و دیوار دیافراگمی) با SPI ۰٫۸۵ و ۱۲ روز تاخیر بوده و این تاخیر به شروع TBM منتقل شده است.</p>
+<ol class="list-decimal pr-5 space-y-2 text-sm leading-7">
+<li><b>اجرای موازی و چندشیفته تیرهای سازه نگهبان:</b> افزودن دستگاه حفاری دوم و کار در دو شیفت، استفاده از تیرهای فولادی پیش‌ساخته و قفسه‌های آرماتور آماده در محل، و اجرای هم‌زمان پانل‌های غیرمجاور دیوار دیافراگمی.</li>
+<li><b>افزایش ظرفیت تولید و ذخیره سگمنت:</b> بخار‌دهی قالب‌ها برای چرخه ۲۴ ساعته، ذخیره حداقل ۵ روزه رینگ در کارگاه، و لجستیک داخل تونل (قطار دوم یا سوئیچ کالیفرنیایی) تا نصب رینگ منتظر تامین نماند.</li>
+<li><b>هم‌پوشانی فعالیت‌های پشت TBM:</b> تزریق پشت سگمنت هم‌زمان با پیشروی، پایش برخط فشار تزریق و نشست، و تعمیرات پیشگیرانه در شیفت‌های کم‌بار برای افزایش نرخ روزانه رینگ‌گذاری.</li></ol></div></section>
+<p class="text-xs mu">منبع: داده‌های CSV ارائه‌شده. متراژ TBM و رینگ‌ها تجمعی فرض شده‌اند (طول درایو ۴۲۰ متر)؛ روزهای تاخیر جمع ماهانه است. رنگ SPI/CPI: ≥۰٫۹۵ سبز، ۰٫۹۰ تا ۰٫۹۵ زرد، کمتر از ۰٫۹۰ قرمز.</p></div>`}
+ReactDOM.createRoot(document.getElementById('app')).render(html`<${App}/>`);
+</script>
+</body>
+</html>
